@@ -27,7 +27,7 @@ from qiskit.transpiler import PassManager
 from qiskit.transpiler.preset_passmanagers import generate_preset_pass_manager
 
 from presynth.cancel import CancelBeforeSynthesis
-from presynth.rules import ANGLE_ATOL
+from presynth.rules import AMPLITUDE_ATOL
 
 BASIS = ["cz", "rz", "sx", "x"]
 QUBITS = 5
@@ -120,7 +120,7 @@ def _same_state(circuit: QuantumCircuit, out: QuantumCircuit, binding: dict[Para
     initial = Statevector.from_label("+" * circuit.num_qubits)
     before = initial.evolve(circuit.assign_parameters(binding))
     after = initial.evolve(out.assign_parameters(binding))
-    assert np.allclose(before.data, after.data, rtol=1e-12, atol=ANGLE_ATOL)
+    assert np.allclose(before.data, after.data, rtol=1e-12, atol=AMPLITUDE_ATOL)
 
 
 def test_the_same_condition_cancels_across_a_symbolic_diagonal() -> None:

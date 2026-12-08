@@ -24,7 +24,7 @@ from qiskit.transpiler.passes import CommutativeInverseCancellation
 from qiskit.transpiler.preset_passmanagers import generate_preset_pass_manager
 
 from presynth.cancel import CancelBeforeSynthesis
-from presynth.rules import ANGLE_ATOL
+from presynth.rules import AMPLITUDE_ATOL
 from presynth.workloads import Case, lowered, mqt_bench
 
 # Optimisation level, and the pass added to the end of Qiskit's pre_init stage, after its
@@ -119,7 +119,7 @@ def same_operator(reference: QuantumCircuit, candidate: QuantumCircuit, states: 
     qubits: two different operators give the same output on a random state with probability zero.
     """
     return all(
-        np.allclose(s.evolve(reference).data, s.evolve(candidate).data, rtol=1e-12, atol=ANGLE_ATOL) for s in states
+        np.allclose(s.evolve(reference).data, s.evolve(candidate).data, rtol=1e-12, atol=AMPLITUDE_ATOL) for s in states
     )
 
 

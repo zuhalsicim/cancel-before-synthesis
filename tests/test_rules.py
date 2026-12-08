@@ -38,7 +38,7 @@ from qiskit.circuit.library import (
 )
 from qiskit.quantum_info import Operator
 
-from presynth.rules import ANGLE_ATOL, Flip, Other, Phase, classify, collapse, commute
+from presynth.rules import AMPLITUDE_ATOL, Flip, Other, Phase, classify, collapse, commute
 
 QUBITS = 4
 type PlacedGate = tuple[Gate, tuple[int, ...]]
@@ -117,7 +117,7 @@ def test_collapse_is_never_wrong(a: PlacedGate, b: PlacedGate) -> None:
         return
     expected = _matrix(a, b)
     if not product:
-        assert np.allclose(expected, np.eye(2**QUBITS), rtol=1e-12, atol=ANGLE_ATOL)
+        assert np.allclose(expected, np.eye(2**QUBITS), rtol=1e-12, atol=AMPLITUDE_ATOL)
     else:
         (merged,) = product
         pattern = dict(merged.pattern)

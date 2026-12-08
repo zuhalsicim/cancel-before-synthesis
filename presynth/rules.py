@@ -36,8 +36,10 @@ from qiskit.circuit.library import (
 
 # A merged phase whose angle is this close to a multiple of 2 pi is dropped. It is the
 # tolerance Qiskit itself uses when it compares gate parameters
-# (qiskit.circuit.instruction._CUTOFF_PRECISION).
+# (qiskit.circuit.instruction._CUTOFF_PRECISION). This is not the amplitude tolerance.
 ANGLE_ATOL = 1e-10
+# Absolute tolerance for state amplitudes and operator matrices.
+AMPLITUDE_ATOL = 1e-10
 
 _FIXED_PHASES: tuple[tuple[type[Gate], float], ...] = (
     (ZGate, math.pi),

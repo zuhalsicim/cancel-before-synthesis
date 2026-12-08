@@ -15,7 +15,7 @@ target-version = "py312"
 
 [tool.ruff.lint]
 select = [
-  "E", "W", "F", "I", "B", "UP", "SIM", "C4", "RET", "ARG", "ERA", "T20", "PL", "RUF", "C90", "PTH", "DTZ",
+  "E", "W", "F", "I", "B", "UP", "SIM", "C4", "RET", "ARG", "BLE", "ERA", "T20", "PL", "RUF", "C90", "PTH", "DTZ",
 ]
 
 [tool.ruff.lint.mccabe]
@@ -44,7 +44,7 @@ module = ["qiskit", "qiskit.*"]
 ignore_missing_imports = true
 
 [tool.vulture]
-min_confidence = 80
+min_confidence = 60
 paths = ["presynth", "scripts", "tests"]
 
 [tool.importlinter]
