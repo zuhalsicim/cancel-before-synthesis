@@ -178,9 +178,61 @@ def collapse(first: Kind, second: Kind) -> tuple[Phase, ...] | None:
         case Phase(), Phase() if first.pattern == second.pattern:
             angle = math.remainder(first.angle + second.angle, math.tau)
             return () if abs(angle) < ANGLE_ATOL else (Phase(first.pattern, angle),)
-        case Other(op=Gate() as a), Other(op=Gate() as b) if first.qargs == second.qargs and _inverse(a) == b:
+        case Other(op=Gate() as a), Other(op=Gate() as b) if first.qargs == second.qargs and _are_inverses(a, b):
             return ()
     return None
+
+
+def _canonical_controlled(gate: Gate) -> tuple[int, int, Gate] | None:
+    """Return ``(num_ctrl_qubits, ctrl_state, base_gate)`` for a standard controlled gate.
+
+    Unwraps nested ``ControlledGate`` wrappers and returns ``None`` if any layer carries
+    extra ancilla or target qubits, classical bits, or wrapper parameters beyond
+    ``base_gate`` (such as ``MCXVChain``, multi-target ``MCMTGate``, or ``CUGate``).
+    """
+    if not isinstance(gate, ControlledGate):
+        return None
+    num_ctrl = 0
+    ctrl_state = 0
+    current: Gate = gate
+    while isinstance(current, ControlledGate):
+        base = current.base_gate
+        if (
+            not isinstance(base, Gate)
+            or current.num_qubits != current.num_ctrl_qubits + base.num_qubits
+            or current.num_clbits != 0
+            or base.num_clbits != 0
+            or len(current.params) != len(base.params)
+            or current.params != base.params
+        ):
+            return None
+        ctrl_state |= int(current.ctrl_state) << num_ctrl
+        num_ctrl += int(current.num_ctrl_qubits)
+        current = base
+    return num_ctrl, ctrl_state, current
+
+
+def _are_inverses(a: Gate, b: Gate) -> bool:
+    """True if `a` followed by `b` on the same qubits in the same order is the identity.
+
+    Falls back to canonicalized ``ControlledGate`` form when ``ControlledGate.inverse()``
+    rebuilds the gate with a different ``definition`` (for example ``CYGate().control(1)``
+    or ``CRZGate(theta).control(1)``), which makes ``ControlledGate.__eq__`` return False.
+    """
+    if (inv := _inverse(a)) is not None and inv == b and len(inv.params) == len(a.params) == len(b.params):
+        return True
+    canon_a = _canonical_controlled(a)
+    canon_b = _canonical_controlled(b)
+    if canon_a is None or canon_b is None:
+        return False
+    ctrl_a, state_a, base_a = canon_a
+    ctrl_b, state_b, base_b = canon_b
+    if ctrl_a != ctrl_b or state_a != state_b:
+        return False
+    base_inv = _inverse(base_a)
+    return (
+        base_inv is not None and base_inv == base_b and len(base_inv.params) == len(base_a.params) == len(base_b.params)
+    )
 
 
 def _inverse(gate: Gate) -> Gate | None:

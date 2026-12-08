@@ -13,9 +13,12 @@ from qiskit.circuit import Gate, Parameter
 from qiskit.circuit.library import (
     CCXGate,
     CPhaseGate,
+    CRXGate,
     CRYGate,
     CRZGate,
+    CUGate,
     CXGate,
+    CYGate,
     CZGate,
     HGate,
     MCPhaseGate,
@@ -30,6 +33,7 @@ from qiskit.circuit.library import (
     SXGate,
     TGate,
     XGate,
+    YGate,
     ZGate,
 )
 from qiskit.quantum_info import Operator
@@ -184,3 +188,39 @@ def test_a_symbolic_diagonal_commutes_and_is_not_merged() -> None:
 def test_a_gate_without_a_definition_has_no_partner() -> None:
     opaque = Gate("opaque", 1, [])
     assert collapse(classify(opaque, (0,)), classify(opaque, (0,))) is None
+
+
+def test_extra_control_wrappers_collapse_with_canonical_inverse() -> None:
+    qargs = (0, 1, 2)
+    assert collapse(classify(CYGate().control(1), qargs), classify(CYGate().control(1), qargs)) == ()
+    assert collapse(classify(CYGate().control(1), qargs), classify(YGate().control(2), qargs)) == ()
+    assert collapse(classify(CRZGate(0.25).control(1), qargs), classify(CRZGate(-0.25).control(1), qargs)) == ()
+    assert collapse(classify(CRXGate(0.2).control(1), qargs), classify(CRXGate(-0.2).control(1), qargs)) == ()
+    assert collapse(classify(CRYGate(0.2).control(1), qargs), classify(CRYGate(-0.2).control(1), qargs)) == ()
+
+    theta = Parameter("t")
+    assert collapse(classify(CRZGate(theta).control(1), qargs), classify(CRZGate(-theta).control(1), qargs)) == ()
+
+    # Different control state, non-inverse angle, or mismatched CU global phase must not cancel.
+    assert (
+        collapse(
+            classify(CYGate(ctrl_state=0).control(1, ctrl_state=1), qargs),
+            classify(CYGate(ctrl_state=1).control(1, ctrl_state=0), qargs),
+        )
+        is None
+    )
+    assert collapse(classify(CRZGate(0.25).control(1), qargs), classify(CRZGate(0.25).control(1), qargs)) is None
+    assert (
+        collapse(
+            classify(CUGate(0.1, 0.2, 0.3, 0.4), (0, 1)),
+            classify(CUGate(-0.1, -0.3, -0.2, 0.4), (0, 1)),
+        )
+        is None
+    )
+    assert (
+        collapse(
+            classify(CUGate(0.1, 0.2, 0.3, 0.4).control(1), qargs),
+            classify(CUGate(-0.1, -0.3, -0.2, 0.4).control(1), qargs),
+        )
+        is None
+    )

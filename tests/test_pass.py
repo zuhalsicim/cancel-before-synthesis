@@ -8,7 +8,20 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 from qiskit import QuantumCircuit
 from qiskit.circuit import Gate, Parameter
-from qiskit.circuit.library import CRYGate, HGate, MCPhaseGate, MCXGate, RZGate, SXGate, TGate
+from qiskit.circuit.library import (
+    CRXGate,
+    CRYGate,
+    CRZGate,
+    CUGate,
+    CYGate,
+    HGate,
+    MCPhaseGate,
+    MCXGate,
+    RZGate,
+    SXGate,
+    TGate,
+    YGate,
+)
 from qiskit.quantum_info import Operator, Statevector
 from qiskit.transpiler import PassManager
 from qiskit.transpiler.preset_passmanagers import generate_preset_pass_manager
@@ -152,6 +165,38 @@ def test_unbound_parameters_cancel_only_as_exact_inverses() -> None:
     circuit.p(theta, 0)
     out = PassManager([CancelBeforeSynthesis()]).run(circuit)
     assert dict(out.count_ops()) == {"p": 2}
+
+
+def test_extra_control_on_cy_and_controlled_rotations_cancel_with_inverse() -> None:
+    cancelling_pairs: list[tuple[Gate, Gate]] = [
+        (CYGate().control(1), CYGate().control(1)),
+        (CYGate(ctrl_state=0).control(1, ctrl_state=1), CYGate(ctrl_state=0).control(1, ctrl_state=1)),
+        (CYGate(ctrl_state=0).control(1, ctrl_state=1), YGate().control(2, ctrl_state=1)),
+        (CRZGate(0.25).control(1), CRZGate(-0.25).control(1)),
+        (CRXGate(0.2).control(1), CRXGate(-0.2).control(1)),
+        (CRYGate(0.2).control(1), CRYGate(-0.2).control(1)),
+    ]
+    identity = Operator(QuantumCircuit(3))
+    for first, second in cancelling_pairs:
+        circuit = QuantumCircuit(3)
+        circuit.append(first, [0, 1, 2])
+        circuit.append(second, [0, 1, 2])
+        assert Operator(circuit) == identity
+        assert run(circuit).size() == 0
+
+    non_cancelling_pairs: list[tuple[Gate, Gate]] = [
+        (CYGate(ctrl_state=0).control(1, ctrl_state=1), CYGate(ctrl_state=1).control(1, ctrl_state=0)),
+        (CRZGate(0.25).control(1), CRZGate(0.25).control(1)),
+        (CRXGate(0.2).control(1), CRXGate(0.2).control(1)),
+        (CRYGate(0.2).control(1), CRYGate(-0.3).control(1)),
+        (CUGate(0.1, 0.2, 0.3, 0.4).control(1), CUGate(-0.1, -0.3, -0.2, 0.4).control(1)),
+    ]
+    for first, second in non_cancelling_pairs:
+        circuit = QuantumCircuit(3)
+        circuit.append(first, [0, 1, 2])
+        circuit.append(second, [0, 1, 2])
+        assert Operator(circuit) != identity
+        assert run(circuit).size() == 2
 
 
 def test_it_runs_as_the_first_stage_of_the_stock_pipeline() -> None:
