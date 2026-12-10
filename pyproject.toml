@@ -3,7 +3,7 @@ name = "cancel-before-synthesis"
 version = "1.0.0"
 description = "What an exact cancellation pass saves when it runs before Qiskit splits multi-controlled gates, and where it saves nothing."
 requires-python = ">=3.12"
-license = { text = "MIT" }
+license = { text = "Apache-2.0" }
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

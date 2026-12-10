@@ -234,4 +234,4 @@ How to work on the code: [CONTRIBUTING.md](CONTRIBUTING.md). Why each choice: [D
 
 Semantics preservation and non-increasing gate count for the commutation-and-cancellation model (self-inverse gates, disjoint-wire commutation, and peephole cancellation) are machine-checked constructively in [`Finitum/Operators.lean`](https://github.com/Scientia-finita/proofs/blob/main/Finitum/Operators.lean) (0 `sorry`, 0 `Classical.choice`).
 
-MIT License.
+Apache-2.0 License. See [LICENSE](LICENSE).
